@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>ATHARVVERSE – FIXED 3 WIN EDITION</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+
+<style>
+
+:root{
+ --bg:#0b0f1a;
+ --panel:#111a2b;
+ --accent:#00e5ff;
+ --text:white;
+}
+
+body{
+ background:var(--bg);
+ color:var(--text);
+ font-family:Arial;
+ text-align:center;
+ margin:0;
+}
+
+.panel{
+ background:var(--panel);
+ margin:10px;
+ padding:10px;
+ border-radius:10px;
+ border:1px solid var(--accent);
+}
+
+#board{
+ display:grid;
+ gap:5px;
+ margin:auto;
+ padding:10px;
+ border:3px solid var(--accent);
+ width:fit-content;
+}
+
+.cell{
+ background:#020617;
+ border:1px solid cyan;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ font-size:24px;
+ cursor:pointer;
+}
+
+#chatBox{
+ height:160px;
+ overflow:auto;
+ background:black;
+ text-align:left;
+ padding:5px;
+}
+
+.react{
+ cursor:pointer;
+ margin-left:10px;
+}
+
+</style>
+</head>
+
+<body>
+<!-- ===== ATHARVVERSE AESTHETIC ADDON PACK ===== -->
+
+<style>
+
+/* ---- STAR BACKGROUND ---- */
+.star{
+ position:fixed;
+ width:2px;
+ height:2px;
+ background:white;
+ border-radius:50%;
+ z-index:-10;
+ opacity:0.8;
+ animation:starFall linear infinite;
+}
+
+@keyframes starFall{
+ from{ transform:translateY(-10px); }
+ to{ transform:translateY(100vh); }
+}
+
+/* ---- MOON ---- */
+#moon{
+ position:fixed;
+ top:20px;
+ right:20px;
+ font-size:70px;
+ z-index:-9;
+ animation:moonFloat 6s infinite ease-in-out;
+ filter:drop-shadow(0 0 10px white);
+}
+
+@keyframes moonFloat{
+ 0%{ transform:translateY(0px);}
+ 50%{ transform:translateY(15px);}
+ 100%{ transform:translateY(0px);}
+}
+
+/* glowing title */
+h1{
+ text-shadow:0 0 10px cyan;
+ animation:titleGlow 3s infinite alternate;
+}
+
+@keyframes titleGlow{
+ from{ text-shadow:0 0 5px cyan;}
+ to{ text-shadow:0 0 20px cyan;}
+}
+
+/* buttons effect */
+button{
+ transition:0.3s;
+}
+
+button:hover{
+ transform:scale(1.05);
+ box-shadow:0 0 10px cyan;
+}
+
+</style>
+
+<script>
+
+// ---- CREATE STARS ----
+for(let i=0;i<120;i++){
+ let s=document.createElement("div");
+ s.className="star";
+ s.style.left=Math.random()*100+"%";
+ s.style.animationDuration=6+Math.random()*10+"s";
+ s.style.opacity=Math.random();
+ document.body.appendChild(s);
+}
+
+// ---- ADD MOON ----
+let moon = document.createElement("div");
+moon.id="moon";
+moon.innerHTML="🌙";
+document.body.appendChild(moon);
+
+// ---- CALM BACKGROUND MUSIC ----
+let bgMusic = new Audio(
+"https://cdn.pixabay.com/download/audio/2022/03/15/audio_8b8b2e8f36.mp3?filename=calm-ambient-117354.mp3"
+);
+
+bgMusic.loop = true;
+bgMusic.volume = 0.4;
+
+// auto start after user click (browser rule)
+document.addEventListener("click", ()=>{
+ bgMusic.play();
+});
+
+
+
+// ---- EXTRA FUN MODES ----
+function darkSpaceMode(){
+ document.body.style.background = "#000814";
+}
+
+function cyberMode(){
+ document.body.style.background =
+ "linear-gradient(45deg,#020024,#090979,#00d4ff)";
+}
+
+// add buttons
+let extraPanel = document.createElement("div");
+extraPanel.className="panel";
+
+extraPanel.innerHTML = `
+ <h3>Extra Modes</h3>
+ <button onclick="darkSpaceMode()">Dark Space</button>
+ <button onclick="cyberMode()">Cyber Mode</button>
+`;
+
+document.body.appendChild(extraPanel);
+
+</script>
+
+<!-- ===== END OF ADDON PACK ===== -->
+
+<h1>ATHARVVERSE – 3 IN A ROW MODE</h1>
+
+<div class="panel">
+Mode:
+<select id="mode">
+<option value="friend">Friend</option>
+<option value="ai">AI</option>
+<option value="online">Online</option>
+</select>
+
+Board:
+<select id="size" onchange="startGame()">
+<option value="3">3x3</option>
+<option value="5">5x5</option>
+<option value="10" selected>10x10</option>
+</select>
+
+Emoji:
+<select id="emoji">
+<option value="off">Off</option>
+<option value="on">On</option>
+</select>
+
+<button onclick="startGame()">New Game</button>
+</div>
+
+<div class="panel">
+Room ID: <input id="roomId">
+<button onclick="createRoom()">Create</button>
+<button onclick="joinRoom()">Join</button>
+<div id="roomStatus">Offline</div>
+</div>
+
+<div class="panel">
+X Score: <span id="sx">0</span> |
+O Score: <span id="so">0</span>
+</div>
+
+<div id="board"></div>
+
+<div id="status" class="panel"></div>
+
+<div class="panel">
+<h3>Chat</h3>
+<div id="chatBox"></div>
+<input id="chatMsg">
+<button onclick="sendMsg()">Send</button>
+</div>
+
+<script>
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBZP...",
+  authDomain: "atharvverse-b3f60.firebaseapp.com",
+  databaseURL:"https://atharvverse-b3f60-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "atharvverse-b3f60",
+  storageBucket: "atharvverse-b3f60.appspot.com",
+  messagingSenderId: "907696783705",
+  appId: "1:907696783705:web:5add110afb9e14cabfcc48"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+let board=[];
+let size=10;
+let current="X";
+let scoreX=0;
+let scoreO=0;
+let room="";
+let playerRole="";
+let winLength=3;   // FIXED TO ALWAYS 3
+
+function startGame(){
+
+ size=parseInt(document.getElementById("size").value);
+
+ board=Array(size*size).fill("");
+
+ current="X";
+
+ winLength = 3;   // MAIN FIX HERE
+
+ let b=document.getElementById("board");
+ b.innerHTML="";
+
+ let s = size<=3?90:size<=5?70:40;
+
+ b.style.gridTemplateColumns="repeat("+size+","+s+"px)";
+
+ for(let i=0;i<size*size;i++){
+
+  let c=document.createElement("div");
+
+  c.className="cell";
+  c.id="c"+i;
+
+  c.style.width=s+"px";
+  c.style.height=s+"px";
+
+  c.onclick=()=>move(i);
+
+  b.appendChild(c);
+ }
+
+ document.getElementById("status").innerHTML="Player X Turn";
+}
+
+function move(i){
+
+ if(board[i]!="") return;
+
+ if(room && playerRole && current!=playerRole){
+   alert("Wait for your turn!");
+   return;
+ }
+
+ board[i]=current;
+
+ updateCell(i);
+
+ if(checkWin(i)){
+   winGame(current);
+   return;
+ }
+
+ current=current=="X"?"O":"X";
+
+ document.getElementById("status").innerHTML="Player "+current+" Turn";
+
+ if(room){
+   db.ref("rooms/"+room).update({
+     board:board,
+     current:current
+   });
+ }
+
+ if(document.getElementById("mode").value=="ai" && current=="O")
+   setTimeout(aiMove,300);
+}
+
+function updateCell(i){
+
+ let v=board[i];
+
+ let show=v;
+
+ if(document.getElementById("emoji").value=="on")
+  show=v=="X"?"😀":"😈";
+
+ document.getElementById("c"+i).innerHTML=show;
+}
+
+function aiMove(){
+
+ let empty=[];
+
+ for(let i=0;i<board.length;i++)
+  if(board[i]=="") empty.push(i);
+
+ move(empty[Math.floor(Math.random()*empty.length)]);
+}
+
+function checkWin(index){
+
+ let r=Math.floor(index/size);
+ let c=index%size;
+
+ return (
+   checkDir(r,c,0,1) ||
+   checkDir(r,c,1,0) ||
+   checkDir(r,c,1,1) ||
+   checkDir(r,c,1,-1)
+ );
+}
+
+function checkDir(r,c,dr,dc){
+
+ let p=board[r*size+c];
+
+ let count=1;
+
+ count+=countCells(r,c,dr,dc,p);
+ count+=countCells(r,c,-dr,-dc,p);
+
+ return count>=winLength;
+}
+
+function countCells(r,c,dr,dc,p){
+
+ let cnt=0;
+
+ let nr=r+dr;
+ let nc=c+dc;
+
+ while(nr>=0 && nc>=0 && nr<size && nc<size &&
+       board[nr*size+nc]==p){
+
+  cnt++;
+  nr+=dr;
+  nc+=dc;
+ }
+
+ return cnt;
+}
+
+function winGame(p){
+
+ document.getElementById("status").innerHTML="PLAYER "+p+" WINS";
+
+ if(p=="X") scoreX++;
+ if(p=="O") scoreO++;
+
+ document.getElementById("sx").innerHTML=scoreX;
+ document.getElementById("so").innerHTML=scoreO;
+}
+
+function createRoom(){
+
+ room="room-"+Math.random().toString(36).substr(2,5);
+
+ roomId.value=room;
+
+ db.ref("rooms/"+room).set({
+  board:board,
+  current:current,
+  size:size
+ });
+
+ roomStatus.innerHTML="Created: "+room;
+
+ assignRole();
+ listenRoom();
+ listenChat();
+}
+
+function joinRoom(){
+
+ room=roomId.value;
+
+ if(!room){
+  alert("Enter Room ID");
+  return;
+ }
+
+ roomStatus.innerHTML="Joined: "+room;
+
+ assignRole();
+ listenRoom();
+ listenChat();
+}
+
+function listenRoom(){
+
+ db.ref("rooms/"+room).off();
+
+ db.ref("rooms/"+room).on("value",snap=>{
+
+  let d=snap.val();
+
+  if(!d) return;
+
+  board=d.board||board;
+  current=d.current||current;
+  size=d.size||size;
+
+  refreshBoard();
+ });
+}
+
+function refreshBoard(){
+ for(let i=0;i<board.length;i++)
+  updateCell(i);
+}
+
+function assignRole(){
+
+ db.ref("rooms/"+room+"/players").once("value",s=>{
+
+  let p=s.val()||{};
+
+  if(!p.X){
+    db.ref("rooms/"+room+"/players/X").set("player");
+    playerRole="X";
+  }
+  else if(!p.O){
+    db.ref("rooms/"+room+"/players/O").set("player");
+    playerRole="O";
+  }
+  else playerRole="spectator";
+
+  document.getElementById("status").innerHTML=
+  "You are: "+playerRole;
+ });
+}
+
+function sendMsg(){
+
+ if(!room) return alert("Join room first");
+
+ let msg = chatMsg.value;
+
+ db.ref("rooms/"+room+"/chat").push({
+  text:playerRole+" : "+msg,
+  like:0,
+  heart:0,
+  laugh:0
+ });
+
+ chatMsg.value="";
+}
+
+function react(key,type){
+
+ db.ref("rooms/"+room+"/chat/"+key+"/"+type)
+ .transaction(v=>(v||0)+1);
+}
+
+function listenChat(){
+
+ chatBox.innerHTML="";
+
+ db.ref("rooms/"+room+"/chat").off();
+
+ db.ref("rooms/"+room+"/chat")
+ .on("child_added",s=>{
+
+  let d=s.val();
+
+  chatBox.innerHTML += 
+  `<div>
+   ${d.text}
+   <span class='react' onclick="react('${s.key}','like')">👍 ${d.like||0}</span>
+   <span class='react' onclick="react('${s.key}','heart')">❤️ ${d.heart||0}</span>
+   <span class='react' onclick="react('${s.key}','laugh')">😂 ${d.laugh||0}</span>
+  </div>`;
+
+  chatBox.scrollTop = chatBox.scrollHeight;
+ });
+}
+
+startGame();
+
+</script>
+<!-- ============= ATHARVVERSE EXPANSION PACK ============= -->
+
+<style>
+
+/* EXTRA VISUALS */
+
+.star{
+ position:fixed;
+ width:2px;
+ height:2px;
+ background:white;
+ border-radius:50%;
+ animation:starMove linear infinite;
+ z-index:-5;
+}
+
+@keyframes starMove{
+ from{ transform:translateY(0px);}
+ to{ transform:translateY(100vh);}
+}
+
+#moon{
+ position:fixed;
+ top:20px;
+ right:20px;
+ font-size:70px;
+ z-index:-4;
+ animation:float 6s infinite;
+}
+
+@keyframes float{
+ 0%{transform:translateY(0)}
+ 50%{transform:translateY(20px)}
+ 100%{transform:translateY(0)}
+}
+
+.winCell{
+ background:lime !important;
+}
+
+.plusCell{
+ background:#ff00ff !important;
+}
+
+</style>
+
+<script>
+
+// -------- BACKGROUND STARS + MOON --------
+
+window.addEventListener("load", function(){
+
+ for(let i=0;i<120;i++){
+  let s=document.createElement("div");
+  s.className="star";
+  s.style.left=Math.random()*100+"%";
+  s.style.animationDuration=5+Math.random()*10+"s";
+  document.body.appendChild(s);
+ }
+
+ let m=document.createElement("div");
+ m.id="moon";
+ m.innerHTML="🌙";
+ document.body.appendChild(m);
+
+});
+
+// -------- RAINBOW MODE --------
+
+function rainbowMode(){
+
+ document.body.style.background =
+ "linear-gradient(45deg, red, blue, green, purple)";
+
+ setTimeout(()=>{
+   document.body.style.background = "var(--bg)";
+ },5000);
+
+}
+
+let rb=document.createElement("button");
+rb.innerHTML="Rainbow Mode";
+rb.onclick=rainbowMode;
+rb.className="panel";
+
+document.body.appendChild(rb);
+
+// -------- PLUS RULE SYSTEM --------
+
+function checkPlusRuleEnhanced(i){
+
+ let r=Math.floor(i/size);
+ let c=i%size;
+
+ let p = board[i];
+
+ let arms = 0;
+
+ if(r>0 && board[(r-1)*size+c]==p) arms++;
+ if(r<size-1 && board[(r+1)*size+c]==p) arms++;
+ if(c>0 && board[r*size+(c-1)]==p) arms++;
+ if(c<size-1 && board[r*size+(c+1)]==p) arms++;
+
+ if(arms>=2){
+   document.getElementById("c"+i).classList.add("plusCell");
+ }
+
+}
+
+// -------- OVERRIDE MOVE SAFELY --------
+
+let originalMove = move;
+
+move = function(i){
+
+ originalMove(i);
+
+ checkPlusRuleEnhanced(i);
+
+};
+
+// -------- HIGHLIGHT EXACT 3 ONLY --------
+
+function highlightExactThree(index){
+
+ let r=Math.floor(index/size);
+ let c=index%size;
+
+ highlightDir(r,c,0,1);
+ highlightDir(r,c,1,0);
+ highlightDir(r,c,1,1);
+ highlightDir(r,c,1,-1);
+
+}
+
+function highlightDir(r,c,dr,dc){
+
+ let p = board[r*size+c];
+
+ let cells=[];
+
+ cells.push(r*size+c);
+
+ let nr=r+dr, nc=c+dc;
+
+ while(nr>=0 && nc>=0 && nr<size && nc<size &&
+       board[nr*size+nc]==p){
+
+  cells.push(nr*size+nc);
+  nr+=dr; nc+=dc;
+ }
+
+ nr=r-dr; nc=c-dc;
+
+ while(nr>=0 && nc>=0 && nr<size && nc<size &&
+       board[nr*size+nc]==p){
+
+  cells.push(nr*size+nc);
+  nr-=dr; nc-=dc;
+ }
+
+ if(cells.length == 3){
+
+   for(let id of cells){
+     document.getElementById("c"+id).classList.add("winCell");
+   }
+
+ }
+
+}
+
+// -------- OVERRIDE WIN FUNCTION --------
+
+let originalCheckWin = checkWin;
+
+checkWin = function(index){
+
+ let res = originalCheckWin(index);
+
+ if(res){
+   highlightExactThree(index);
+ }
+
+ return res;
+
+};
+
+// -------- LOGIN SYSTEM --------
+
+let loginPanel = document.createElement("div");
+loginPanel.className="panel";
+
+loginPanel.innerHTML = `
+<h3>Player Login System</h3>
+<input id="playerName" placeholder="Enter Name">
+<button onclick="loginPlayer()">Login</button>
+<div id="loginStatus">Not Logged In</div>
+`;
+
+document.body.appendChild(loginPanel);
+
+function loginPlayer(){
+
+ let name = document.getElementById("playerName").value;
+
+ if(!name){
+   alert("Enter name first!");
+   return;
+ }
+
+ localStorage.setItem("atharv_player", name);
+
+ document.getElementById("loginStatus").innerHTML =
+ "Logged in as: " + name;
+
+ loadRanking();
+
+}
+
+// -------- GLOBAL LEADERBOARD --------
+
+let rankPanel = document.createElement("div");
+rankPanel.className="panel";
+rankPanel.innerHTML="<h3>Global Ranking</h3><div id='rankData'>Loading...</div>";
+
+document.body.appendChild(rankPanel);
+
+function loadRanking(){
+
+ db.ref("globalRank").on("value", snap=>{
+
+  let d = snap.val() || {};
+
+  let html = "";
+
+  for(let k in d){
+    html += k + " : " + d[k] + " wins <br>";
+  }
+
+  document.getElementById("rankData").innerHTML = html;
+
+ });
+
+}
+
+// -------- SAVE WIN TO PROFILE --------
+
+let originalWinGame = winGame;
+
+winGame = function(p){
+
+ originalWinGame(p);
+
+ let name = localStorage.getItem("atharv_player") || p;
+
+ db.ref("globalRank/"+name).transaction(v=>{
+   return (v||0)+1;
+ });
+
+};
+
+
+// -------- EXTRA GAME STATS --------
+
+let statsPanel = document.createElement("div");
+statsPanel.className="panel";
+
+statsPanel.innerHTML = `
+<h3>Game Stats</h3>
+<div id="totalMoves">Total Moves: 0</div>
+<div id="lastWinner">Last Winner: None</div>
+`;
+
+document.body.appendChild(statsPanel);
+
+let totalMoves = 0;
+
+let originalMove2 = move;
+
+move = function(i){
+
+ totalMoves++;
+
+ document.getElementById("totalMoves").innerHTML =
+ "Total Moves: " + totalMoves;
+
+ originalMove2(i);
+
+};
+
+let originalWinGame3 = winGame;
+
+winGame = function(p){
+
+ document.getElementById("lastWinner").innerHTML =
+ "Last Winner: " + p;
+
+ originalWinGame3(p);
+
+};
+
+// -------- CHAT COMMANDS --------
+
+function processCommands(msg){
+
+ if(msg=="!rainbow") rainbowMode();
+
+ if(msg=="!stats")
+  alert("Moves: "+totalMoves);
+
+}
+
+let originalSendMsg = sendMsg;
+
+sendMsg = function(){
+
+ processCommands(chatMsg.value);
+
+ originalSendMsg();
+
+};
+
+// -------- EMOJI ANIMATIONS --------
+
+function animateLastMove(i){
+
+ let cell = document.getElementById("c"+i);
+
+ cell.style.transform="scale(1.3)";
+
+ setTimeout(()=> cell.style.transform="scale(1)",200);
+
+}
+
+let originalUpdateCell = updateCell;
+
+updateCell = function(i){
+
+ originalUpdateCell(i);
+
+ animateLastMove(i);
+
+};
+
+// -------- MOBILE VIBRATION --------
+
+function vibrate(){
+ if(navigator.vibrate) navigator.vibrate(100);
+}
+
+let originalMove3 = move;
+
+move = function(i){
+
+ vibrate();
+
+ originalMove3(i);
+
+};
+
+// -------- THEME TOGGLE --------
+
+let themeBtn = document.createElement("button");
+themeBtn.innerHTML="Toggle Theme";
+themeBtn.className="panel";
+
+themeBtn.onclick=function(){
+
+ if(document.body.style.background=="black")
+  document.body.style.background="var(--bg)";
+ else
+  document.body.style.background="black";
+
+};
+
+document.body.appendChild(themeBtn);
+
+// -------- EXPORT GAME DATA --------
+
+function exportGame(){
+
+ let data = {
+  board:board,
+  size:size,
+  scores:{X:scoreX,O:scoreO}
+ };
+
+ alert(JSON.stringify(data,null,2));
+
+}
+
+let exportBtn = document.createElement("button");
+exportBtn.innerHTML="Export Game";
+exportBtn.className="panel";
+exportBtn.onclick=exportGame;
+
+document.body.appendChild(exportBtn);
+
+// -------- FINAL INIT --------
+
+console.log("ATHARVVERSE EXPANSION PACK LOADED SUCCESSFULLY");
+
+</script>
+
+<!-- ============= END OF EXPANSION PACK ============= -->
+<!-- ========== ATHARVVERSE ULTIMATE SPACE UPGRADE PACK ========== -->
+
+<style>
+
+/* BIG STARS */
+.bigStar{
+ position:fixed;
+ width:4px;
+ height:4px;
+ background:#aaffff;
+ border-radius:50%;
+ z-index:-11;
+ animation:bigStarMove linear infinite;
+}
+
+@keyframes bigStarMove{
+ from{ transform:translateY(-20px);}
+ to{ transform:translateY(100vh);}
+}
+
+/* WIN CELEBRATION PANEL */
+#winnerPanel{
+ position:fixed;
+ top:0;
+ left:0;
+ width:100%;
+ height:100%;
+ background:rgba(0,0,0,0.9);
+ color:white;
+ display:none;
+ align-items:center;
+ justify-content:center;
+ flex-direction:column;
+ z-index:9999;
+ font-size:30px;
+}
+
+/* EMOJI RAIN */
+.emojiRain{
+ position:fixed;
+ font-size:30px;
+ animation:emojiFall linear infinite;
+}
+
+@keyframes emojiFall{
+ from{ transform:translateY(-10vh);}
+ to{ transform:translateY(110vh);}
+}
+
+/* CONFETTI */
+.confetti{
+ position:fixed;
+ width:8px;
+ height:8px;
+ background:red;
+ z-index:999;
+ animation:confettiFall linear infinite;
+}
+
+@keyframes confettiFall{
+ from{ transform:translateY(-10vh) rotate(0deg);}
+ to{ transform:translateY(110vh) rotate(720deg);}
+}
+
+</style>
+
+
+<div id="winnerPanel"></div>
+
+
+<script>
+
+// -------- MORE STARS EFFECT --------
+for(let i=0;i<40;i++){
+ let bs=document.createElement("div");
+ bs.className="bigStar";
+ bs.style.left=Math.random()*100+"%";
+ bs.style.animationDuration=8+Math.random()*12+"s";
+ document.body.appendChild(bs);
+}
+
+// -------- CONFETTI FUNCTION --------
+function startConfetti(){
+
+ for(let i=0;i<120;i++){
+  let c=document.createElement("div");
+  c.className="confetti";
+
+  c.style.left=Math.random()*100+"%";
+  c.style.background=
+  ["red","yellow","blue","lime","pink","cyan"][Math.floor(Math.random()*6)];
+
+  c.style.animationDuration=3+Math.random()*3+"s";
+
+  document.body.appendChild(c);
+
+  setTimeout(()=>c.remove(),5000);
+ }
+}
+
+// -------- EMOJI RAIN FUNCTION --------
+function emojiRain(){
+
+ let emojis=["✨","💖","🌟","🎉","🔥","💫","🎊","💎"];
+
+ for(let i=0;i<60;i++){
+
+  let e=document.createElement("div");
+  e.className="emojiRain";
+
+  e.innerHTML=emojis[Math.floor(Math.random()*emojis.length)];
+
+  e.style.left=Math.random()*100+"%";
+  e.style.animationDuration=4+Math.random()*4+"s";
+
+  document.body.appendChild(e);
+
+  setTimeout(()=>e.remove(),8000);
+ }
+}
+
+// -------- CHECK IF BOARD FULL --------
+function isBoardFull(){
+ return board.every(x=>x!="");
+}
+
+// -------- FINAL MATCH RESULT --------
+function finalResult(){
+
+ let panel=document.getElementById("winnerPanel");
+
+ panel.style.display="flex";
+
+ let winner="";
+
+ if(scoreX>scoreO) winner="X";
+ else if(scoreO>scoreX) winner="O";
+ else winner="DRAW";
+
+ if(winner=="DRAW"){
+  panel.innerHTML="<h1>MATCH DRAW 🤝</h1>";
+  return;
+ }
+
+ let name = localStorage.getItem("atharv_player") || "Player "+winner;
+
+ panel.innerHTML=
+ `<h1>🎉 CONGRATULATIONS 🎉</h1>
+  <h2>${name} WINS THE MATCH!</h2>
+  <h3>FINAL SCORE</h3>
+  <div>X : ${scoreX} &nbsp;&nbsp; O : ${scoreO}</div>
+  <h2 style='color:red'>Opponent You Lose 😢</h2>`;
+}
+
+// -------- OVERRIDE MOVE TO CHECK FULL BOARD --------
+let originalMoves = move;
+
+move = function(i){
+
+ originalMoves(i);
+ if(isBoardFull()){
+   setTimeout(finalResult,700);
+ }
+};
+
+// -------- ENHANCED WIN GAME --------
+let baseWin = winGame;
+
+winGame = function(p){
+
+ baseWin(p);
+
+ startConfetti();
+ emojiRain();
+};
+
+// -------- EXTRA SPACE BUTTONS --------
+function meteorShower(){
+
+ for(let i=0;i<10;i++){
+
+  let m=document.createElement("div");
+  m.className="bigStar";
+
+  m.style.background="orange";
+  m.style.width="6px";
+  m.style.height="6px";
+
+  m.style.left=Math.random()*100+"%";
+  m.style.animationDuration=3+Math.random()*3+"s";
+
+  document.body.appendChild(m);
+
+  setTimeout(()=>m.remove(),5000);
+ }
+}
+
+// add new control panel
+let spacePanel=document.createElement("div");
+spacePanel.className="panel";
+
+spacePanel.innerHTML=`
+ <h3>Space Controls</h3>
+ <button onclick="meteorShower()">Meteor Shower ☄️</button>
+ <button onclick="emojiRain()">Emoji Rain 🌟</button>
+ <button onclick="startConfetti()">Confetti Blast 🎊</button>
+`;
+
+document.body.appendChild(spacePanel);
+
+</script>
+
+<!-- ========== END OF ULTIMATE ADDON ========== -->
+
+
+</body>
+</html>
